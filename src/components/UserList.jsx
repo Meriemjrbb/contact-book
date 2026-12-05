@@ -1,12 +1,25 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
+import AddContactDialog from "./AddContactDialog";
 import UserCard from "./UserCard";
 import tunisianProfiles from "../tunisianProfiles";
 
 const API_URL = "https://jsonplaceholder.typicode.com/users";
+const STORAGE_KEY = "contact-book:local-contacts";
+
+function readLocalContacts() {
+  try {
+    const contacts = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    return Array.isArray(contacts) ? contacts : [];
+  } catch {
+    return [];
+  }
+}
 
 export default function UserList() {
   const [users, setUsers] = useState([]);
+  const [localContacts, setLocalContacts] = useState(readLocalContacts);
+  const [storageError, setStorageError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [search, setSearch] = useState("");
@@ -28,28 +41,44 @@ export default function UserList() {
       .finally(() => setLoading(false));
   }, [attempt]);
 
-  const filtered = users.filter((u) => u.name.toLowerCase().includes(search.toLowerCase()));
+  function addContact(contact) {
+    const id = Math.max(Date.now(), (localContacts[0]?.id ?? 0) + 1);
+    const nextContacts = [{ ...contact, id }, ...localContacts];
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(nextContacts));
+      setStorageError(false);
+    } catch {
+      setStorageError(true);
+    }
+    setLocalContacts(nextContacts);
+    setSearch("");
+  }
 
-  if (loading) return <p className="state">Chargement des contacts…</p>;
-  if (error)
-    return (
-      <div className="state error">
-        <p>Les contacts n'ont pas pu être récupérés. Vérifiez votre connexion internet.</p>
-        <button onClick={() => setAttempt(attempt + 1)}>Réessayer</button>
-      </div>
-    );
+  const contacts = [...localContacts, ...users];
+  const filtered = contacts.filter((u) => u.name.toLowerCase().includes(search.toLowerCase()));
 
   return (
     <section>
       <div className="toolbar">
         <input type="search" placeholder="Rechercher un contact par nom…" value={search} onChange={(e) => setSearch(e.target.value)} />
         <p className="count">
-          <b>{users.length}</b> contacts au total
+          <b>{contacts.length}</b> contacts au total
           {search && <> · <b>{filtered.length}</b> trouvé{filtered.length > 1 ? "s" : ""}</>}
         </p>
+        <AddContactDialog onAdd={addContact} />
       </div>
+      {storageError && <p role="status">Le navigateur n’a pas pu sauvegarder les ajouts pour la prochaine visite.</p>}
+      {loading && <p className="state" role="status">Chargement des contacts…</p>}
+      {error && (
+        <div className="state error">
+          <p>Les contacts de l’API n'ont pas pu être récupérés. Vérifiez votre connexion internet.</p>
+          <button onClick={() => setAttempt(attempt + 1)}>Réessayer</button>
+        </div>
+      )}
       {filtered.length === 0 ? (
-        <p className="state">Aucun contact ne correspond à « {search} ».</p>
+        !loading && (search || !error) && (
+          <p className="state">{search ? <>Aucun contact ne correspond à « {search} ».</> : "Aucun contact."}</p>
+        )
       ) : (
         <div className="grid">
           {filtered.map((u) => (

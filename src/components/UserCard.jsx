@@ -8,11 +8,11 @@ export default function UserCard({ name, email, phone, city, company, id }) {
       <div className="avatar" style={{ background: COLORS[id % COLORS.length] }} aria-hidden="true">{initials}</div>
       <div className="body">
         <h3>{name}</h3>
-        <p className="company">{company}</p>
+        {company && <p className="company">{company}</p>}
         <ul>
           <li><span>Email</span><a href={`mailto:${email}`}>{email}</a></li>
-          <li><span>Tél.</span><a href={`tel:${phone.split(" x")[0]}`}>{phone.split(" x")[0]}</a></li>
-          <li><span>Ville</span>{city}</li>
+          {phone && <li><span>Tél.</span><a href={`tel:${phone.split(" x")[0]}`}>{phone.split(" x")[0]}</a></li>}
+          {city && <li><span>Ville</span>{city}</li>}
         </ul>
       </div>
     </article>
