@@ -6,11 +6,12 @@ import tunisianProfiles from "../tunisianProfiles";
 
 const API_URL = "https://jsonplaceholder.typicode.com/users";
 const STORAGE_KEY = "contact-book:local-contacts";
+const DELETED_IDS_KEY = "contact-book:deleted-api-ids";
 
-function readLocalContacts() {
+function readStoredArray(key) {
   try {
-    const contacts = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    return Array.isArray(contacts) ? contacts : [];
+    const value = JSON.parse(localStorage.getItem(key));
+    return Array.isArray(value) ? value : [];
   } catch {
     return [];
   }
@@ -18,7 +19,8 @@ function readLocalContacts() {
 
 export default function UserList() {
   const [users, setUsers] = useState([]);
-  const [localContacts, setLocalContacts] = useState(readLocalContacts);
+  const [localContacts, setLocalContacts] = useState(() => readStoredArray(STORAGE_KEY));
+  const [deletedIds, setDeletedIds] = useState(() => readStoredArray(DELETED_IDS_KEY));
   const [storageError, setStorageError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -41,20 +43,38 @@ export default function UserList() {
       .finally(() => setLoading(false));
   }, [attempt]);
 
-  function addContact(contact) {
-    const id = Math.max(Date.now(), (localContacts[0]?.id ?? 0) + 1);
-    const nextContacts = [{ ...contact, id }, ...localContacts];
+  function saveToStorage(key, value) {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(nextContacts));
+      localStorage.setItem(key, JSON.stringify(value));
       setStorageError(false);
     } catch {
       setStorageError(true);
     }
+  }
+
+  function addContact(contact) {
+    const id = Math.max(Date.now(), (localContacts[0]?.id ?? 0) + 1);
+    const nextContacts = [{ ...contact, id }, ...localContacts];
+    saveToStorage(STORAGE_KEY, nextContacts);
     setLocalContacts(nextContacts);
     setSearch("");
   }
 
-  const contacts = [...localContacts, ...users];
+  function deleteContact(contact) {
+    if (!window.confirm(`Supprimer le contact « ${contact.name} » ?`)) return;
+
+    if (localContacts.includes(contact)) {
+      const nextContacts = localContacts.filter((entry) => entry.id !== contact.id);
+      saveToStorage(STORAGE_KEY, nextContacts);
+      setLocalContacts(nextContacts);
+    } else {
+      const nextDeletedIds = [...deletedIds, contact.id];
+      saveToStorage(DELETED_IDS_KEY, nextDeletedIds);
+      setDeletedIds(nextDeletedIds);
+    }
+  }
+
+  const contacts = [...localContacts, ...users.filter((user) => !deletedIds.includes(user.id))];
   const filtered = contacts.filter((u) => u.name.toLowerCase().includes(search.toLowerCase()));
 
   return (
@@ -67,7 +87,7 @@ export default function UserList() {
         </p>
         <AddContactDialog onAdd={addContact} />
       </div>
-      {storageError && <p role="status">Le navigateur n’a pas pu sauvegarder les ajouts pour la prochaine visite.</p>}
+      {storageError && <p role="status">Le navigateur n’a pas pu sauvegarder les modifications pour la prochaine visite.</p>}
       {loading && <p className="state" role="status">Chargement des contacts…</p>}
       {error && (
         <div className="state error">
@@ -82,7 +102,7 @@ export default function UserList() {
       ) : (
         <div className="grid">
           {filtered.map((u) => (
-            <UserCard key={u.id} id={u.id} name={u.name} email={u.email} phone={u.phone} city={u.address.city} company={u.company.name} />
+            <UserCard key={u.id} id={u.id} name={u.name} email={u.email} phone={u.phone} city={u.address.city} company={u.company.name} onDelete={() => deleteContact(u)} />
           ))}
         </div>
       )}

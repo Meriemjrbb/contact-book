@@ -27,6 +27,8 @@ a{color:var(--deep);text-decoration-color:var(--sun);text-decoration-thickness:2
 .state.error{border-color:#c1121f;color:#7a0c13}
 button{margin-top:8px;background:var(--deep);color:#fff;border:0;border-radius:10px;padding:10px 20px;font:inherit;font-weight:700;cursor:pointer}
 .add-contact{margin-top:0}
+.delete-contact{background:transparent;color:#7a0c13;border:1px solid currentColor;padding:6px 12px;font-size:.9rem}
+.delete-contact:hover{background:#fff0f0}
 .contact-dialog{width:min(440px,calc(100% - 32px));max-height:calc(100% - 32px);padding:24px;border:2px solid var(--deep);border-radius:14px;background:var(--paper);color:var(--deep);box-shadow:5px 5px 0 var(--deep)}
 .contact-dialog::backdrop{background:rgb(15 61 58 / 55%)}
 .contact-dialog h2{margin:0 0 16px;font-family:Fraunces,serif}
